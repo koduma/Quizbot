@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENWIKI MILLIONAIRE — FastQuizBot TV Show &amp; 5-Brain AI Studio</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(ellipse at 30% 16%, rgba(30, 64, 175, 0.44) 0%, transparent 55%),
+      radial-gradient(ellipse at 76% 82%, rgba(109, 40, 217, 0.28) 0%, transparent 55%),
+      linear-gradient(180deg, #040817 0%, #070d24 55%, #030612 100%);
+    color: #f8fafc;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .studio-stage {
+    background: radial-gradient(circle at 50% 34%, rgba(29, 78, 216, 0.28) 0%, rgba(7, 13, 36, 0.95) 74%);
+    border: 1.5px solid rgba(96, 165, 250, 0.36);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75), inset 0 0 60px rgba(37, 99, 235, 0.16);
+  }
+  .hex-question {
+    background: linear-gradient(180deg, #0b173d 0%, #060d26 100%);
+    border: 2px solid #60a5fa;
+    box-shadow: 0 0 24px rgba(59, 130, 246, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .hex-choice {
+    background: linear-gradient(180deg, #0d1b46 0%, #07102d 100%);
+    border: 1.8px solid rgba(96, 165, 250, 0.62);
+    transition: all 0.18s ease;
+    position: relative;
+  }
+  .hex-choice:hover:not(:disabled) {
+    border-color: #fbbf24;
+    background: linear-gradient(180deg, #172b69 0%, #0c1a47 100%);
+    transform: translateY(-1px);
+  }
+  .hex-choice.selected-pending {
+    background: linear-gradient(180deg, #d97706 0%, #92400e 100%) !important;
+    border-color: #fde68a !important;
+    color: #090d16 !important;
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.65);
+  }
+  .hex-choice.locked-correct {
+    background: linear-gradient(180deg, #16a34a 0%, #14532d 100%) !important;
+    border-color: #86efac !important;
+    box-shadow: 0 0 28px rgba(34, 197, 94, 0.7);
+    animation: pulseWin 0.55s ease-in-out 2;
+  }
+  .hex-choice.locked-wrong {
+    background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%) !important;
+    border-color: #fca5a5 !important;
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.65);
+  }
+  .hex-choice.eliminated-5050 {
+    opacity: 0.22;
+    pointer-events: none;
+  }
+  @keyframes pulseWin {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+  }
+  .lifeline-pill {
+    background: radial-gradient(ellipse at 50% 30%, #1e3a8a 0%, #091332 100%);
+    border: 1.8px solid #60a5fa;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    transition: all 0.18s ease;
+  }
+  .lifeline-pill:hover:not(:disabled) {
+    border-color: #fbbf24;
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+  }
+  .lifeline-pill:disabled {
+    opacity: 0.32;
+    border-color: #334155;
+    box-shadow: none;
+  }
+</style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+<!-- Top Studio Header -->
+<header class="w-full bg-slate-950/90 border-b border-blue-500/30 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+  <div class="flex items-center gap-2.5">
+    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-blue-700 flex items-center justify-center text-slate-950 font-black text-xs shadow-lg border border-amber-200">$1M</div>
+    <div>
+      <h1 class="text-sm sm:text-base font-black tracking-wider text-amber-300 leading-tight">QUIZ $ MILLIONAIRE — ENWIKI EDITION</h1>
+      <p class="text-[11px] text-slate-400 leading-none">Powered by <span class="text-sky-300 mono">FastQuizBot (CSR BoW + BM25 + CrossEncoder + StackingNN)</span> • <span id="engineBadge" class="text-emerald-400 mono">enwiki Studio</span></p>
+    </div>
+  </div>
+
+  <!-- Mode Switcher & Utility Controls -->
+  <div class="flex flex-wrap items-center gap-1.5">
+    <div class="flex items-center bg-slate-900 p-0.5 rounded-xl border border-slate-700">
+      <button id="btnModeHuman" type="button" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 transition">
+        👤 1. Human Player
+      </button>
+      <button id="btnModeBot" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+        🤖 2. QuizBot Auto
+      </button>
+    </div>
+
+    <button id="btnToggleSpoiler" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 transition">
+      👁️ HUD: After Lock
+    </button>
+    <button id="btnToggleSound" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 transition">
+      🔊 SFX: ON
+    </button>
+    <button id="btnNewShow" type="button" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition shadow">
+      ↻ New $1M Run
+    </button>
+  </div>
+</header>
+
+<!-- Main Split Layout: Left/Center Millionaire Stage + Right FastQuizBot Analysis Panel -->
+<main class="flex-1 w-full max-w-[1480px] mx-auto px-2.5 py-2 sm:px-4 sm:py-2.5 flex flex-col lg:flex-row gap-3 items-stretch">
+
+  <!-- Left + Center: Millionaire Show Stage & 15-Tier Prize Ladder -->
+  <section class="flex-1 flex flex-col justify-between gap-2.5 min-w-0">
+    <div class="studio-stage rounded-2xl p-3 sm:p-4 flex-1 flex flex-col xl:flex-row gap-3 justify-between">
+
+      <!-- Center Show Column -->
+      <div class="flex-1 flex flex-col justify-between gap-2.5 min-w-0">
+        <!-- Top Lifelines & Prize Banner -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btnLife5050" type="button" class="lifeline-pill px-3 py-1.5 rounded-full text-xs font-extrabold text-amber-200 mono">
+              50:50
+            </button>
+            <button id="btnLifePhone" type="button" class="lifeline-pill px-3 py-1.5 rounded-full text-xs font-bold text-sky-200">
+              📞 Ask QuizBot
+            </button>
+            <button id="btnLifePoll" type="button" class="lifeline-pill px-3 py-1.5 rounded-full text-xs font-bold text-emerald-200">
+              📊 5-Brain Poll
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="stageBadge" class="px-2.5 py-1 rounded-full bg-blue-950/90 border border-blue-400/50 text-xs font-bold text-blue-200 mono">
+              Q1 / 15 • $100
+            </span>
+            <button id="btnWalkAway" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-xs font-bold text-amber-300 transition">
+              💼 Drop Out ($0)
+            </button>
+          </div>
+        </div>
+
+        <!-- Host / Bot Status Spotlight -->
+        <div id="hostSpotlightBox" class="bg-slate-950/85 border border-blue-500/30 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div class="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-indigo-800 flex items-center justify-center font-black text-xs border border-blue-300/50">MC</div>
+            <div class="min-w-0">
+              <div id="hostHeadline" class="text-xs sm:text-sm font-bold text-amber-300 truncate">Welcome to the Hot Seat! Every question is strictly from English Wikipedia (enwiki).</div>
+              <div id="hostSubtext" class="text-[11px] text-slate-300 truncate">Select A, B, C, or D to lock in your Final Answer.</div>
+            </div>
+          </div>
+          <!-- Auto-Bot Controls (Visible in Mode 2: QuizBot Auto-Player) -->
+          <div id="botPlayControls" class="hidden shrink-0 items-center gap-1.5">
+            <button id="btnBotAutoToggle" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
+              ▶ Auto-Run Bot
+            </button>
+            <button id="btnBotStepOnce" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+              Step 1Q ▶
+            </button>
+          </div>
+        </div>
+
+        <!-- Lifeline Result Banner -->
+        <div id="lifelineResultBox" class="hidden bg-indigo-950/80 border border-amber-400/50 rounded-xl px-3.5 py-2 text-xs text-slate-100"></div>
+
+        <!-- Question Hexagon Box (enwiki Verbatim Lead Extract) -->
+        <div class="hex-question rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] mono text-blue-300/90">
+            <span id="enwikiSourceBadge">🌐 Source: en.wikipedia.org (enwiki Only)</span>
+            <span id="difficultyTierLabel" class="text-amber-300">Stage 1 • DBpedia Entity</span>
+          </div>
+          <p id="questionEnText" class="text-sm sm:text-base font-semibold text-white leading-relaxed select-text">
+            Loading English Wikipedia question...
+          </p>
+          <p id="questionJaSub" class="text-xs text-slate-400 leading-relaxed"></p>
+        </div>
+
+        <!-- 4 Millionaire Choices (A, B, C, D) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="choiceBtn_0" type="button" class="hex-choice rounded-xl px-4 py-3 text-left flex items-center justify-between gap-2">
+            <span class="truncate"><strong class="text-amber-400 mono mr-2">◆ A:</strong><span id="choiceTxt_0" class="font-bold text-sm">-</span></span>
+            <span id="choiceConf_0" class="text-[11px] mono text-sky-300 shrink-0"></span>
+          </button>
+          <button id="choiceBtn_1" type="button" class="hex-choice rounded-xl px-4 py-3 text-left flex items-center justify-between gap-2">
+            <span class="truncate"><strong class="text-amber-400 mono mr-2">◆ B:</strong><span id="choiceTxt_1" class="font-bold text-sm">-</span></span>
+            <span id="choiceConf_1" class="text-[11px] mono text-sky-300 shrink-0"></span>
+          </button>
+          <button id="choiceBtn_2" type="button" class="hex-choice rounded-xl px-4 py-3 text-left flex items-center justify-between gap-2">
+            <span class="truncate"><strong class="text-amber-400 mono mr-2">◆ C:</strong><span id="choiceTxt_2" class="font-bold text-sm">-</span></span>
+            <span id="choiceConf_2" class="text-[11px] mono text-sky-300 shrink-0"></span>
+          </button>
+          <button id="choiceBtn_3" type="button" class="hex-choice rounded-xl px-4 py-3 text-left flex items-center justify-between gap-2">
+            <span class="truncate"><strong class="text-amber-400 mono mr-2">◆ D:</strong><span id="choiceTxt_3" class="font-bold text-sm">-</span></span>
+            <span id="choiceConf_3" class="text-[11px] mono text-sky-300 shrink-0"></span>
+          </button>
+        </div>
+
+        <!-- Final Answer Confirmation / Next Stage / Reinforce WA Bar -->
+        <div class="min-h-[44px] flex flex-wrap items-center justify-between gap-2 bg-slate-950/85 border border-slate-800 rounded-xl px-3.5 py-2">
+          <div id="finalAnswerPrompt" class="text-xs font-semibold text-slate-300">
+            Click an option (A–D) to select your answer.
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnReinforceWA" type="button" class="hidden px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow transition">
+              🧠 Reinforce (+4 Weight)
+            </button>
+            <button id="btnConfirmFinal" type="button" class="hidden px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-lg transition">
+              FINAL ANSWER? (確定)
+            </button>
+            <button id="btnCancelFinal" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
+              Cancel
+            </button>
+            <button id="btnNextStage" type="button" class="hidden px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg transition">
+              Next Prize Stage ▶
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact 15-Stage Money Tree Ladder -->
+      <div class="w-full xl:w-[200px] bg-slate-950/90 border border-blue-500/30 rounded-xl p-2.5 flex flex-col">
+        <div class="text-[10px] uppercase tracking-wider text-amber-300 font-extrabold border-b border-slate-800 pb-1.5 mb-1.5 text-center">
+          Prize Money Tree
+        </div>
+        <div id="moneyLadderList" class="flex-1 flex flex-col justify-between gap-0.5 text-[11px] mono"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Right Panel: Rich QuizBot Internal Telemetry & 5-Brain Analysis HUD -->
+  <aside class="w-full lg:w-[445px] bg-slate-950/95 border border-blue-500/30 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 shadow-2xl">
+    <div class="flex flex-col gap-2.5">
+      <!-- HUD Header -->
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">FastQuizBot Analysis HUD</h2>
+          <p class="text-[11px] text-slate-400">5-Brain RRF + MinimalStackingNN + Wilson Bound</p>
+        </div>
+        <span id="hudEvalGradeBadge" class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-black mono text-emerald-300">Eval: -</span>
+      </div>
+
+      <!-- Compact Spoiler Guard Banner (Only shown in Human Mode before Final Answer) -->
+      <div id="hudMaskedNotice" class="bg-indigo-950/70 border border-blue-400/35 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-sky-200">🔒 <strong>Spoiler Guard:</strong> Choice names masked until Final Answer</span>
+        <span class="text-[10px] mono text-amber-300 shrink-0">Live Pre-Scan Active</span>
+      </div>
+
+      <!-- Always-Live Full Telemetry Container -->
+      <div id="hudLiveContent" class="flex flex-col gap-2.5">
+
+        <!-- KPI Strip: Bot Pick, Wilson Confidence sz, Bot Career & Query_Type -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] uppercase text-slate-400">Bot Final Pick</div>
+            <div id="hudBotPick" class="text-xs font-extrabold text-amber-300 mono truncate mt-0.5">-</div>
+            <div id="hudDecisionMode" class="text-[10px] text-slate-500 mono truncate">StackingNN</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] uppercase text-slate-400">Wilson Conf (sz)</div>
+            <div id="hudConfidenceVal" class="text-sm font-extrabold text-emerald-400 mono mt-0.5">0.000</div>
+            <div id="hudRrfWeightMode" class="text-[10px] text-slate-500 mono truncate">RRF: BoW</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+            <div class="text-[10px] uppercase text-slate-400">Bot AC / Run</div>
+            <div id="hudBotAccuracy" class="text-sm font-extrabold text-sky-300 mono mt-0.5">0 / 0</div>
+            <div id="hudStep2Status" class="text-[10px] text-slate-500 mono truncate">Quiz • 1-Step</div>
+          </div>
+        </div>
+
+        <!-- 4-Choice StackingNN & RRF Probability Bars -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-200">4-Choice StackingNN &amp; RRF Ranking</span>
+            <span class="text-[10px] mono text-slate-400">NN P(correct) | RRF</span>
+          </div>
+          <div id="hudChoiceBars" class="space-y-1.5"></div>
+        </div>
+
+        <!-- 5-Metric Multi-Brain Feature Breakdown Table -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-1">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-200">5-Brain Normalized Matrix (0.00–1.00)</span>
+            <span class="text-[10px] mono text-amber-300">CSR + MiniLM-L6</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] mono text-left">
+              <thead>
+                <tr class="text-slate-400 border-b border-slate-800">
+                  <th class="py-1 pr-1">Choice</th>
+                  <th class="py-1 px-1 text-right">BoW</th>
+                  <th class="py-1 px-1 text-right">Jac</th>
+                  <th class="py-1 px-1 text-right">Ord</th>
+                  <th class="py-1 px-1 text-right">BM25</th>
+                  <th class="py-1 pl-1 text-right text-amber-300">Cross</th>
+                </tr>
+              </thead>
+              <tbody id="hudFeatureTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Open-Vocabulary Free Recall Top-5 + Cut_en + CSR Edge Hits -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-200">Open-Vocab Recall &amp; CSR Graph Hits</span>
+            <span id="hudHintWord" class="text-[10px] mono text-emerald-300">hint: -</span>
+          </div>
+          <div class="text-[10px] mono text-slate-300 bg-slate-950 p-1.5 rounded border border-slate-800 leading-snug break-words" id="hudOpenRecallText">
+            Free Recall Top-5: -
+          </div>
+          <div class="text-[10px] mono text-slate-400 bg-slate-950 p-1.5 rounded border border-slate-800 max-h-14 overflow-y-auto leading-snug" id="hudCutTokensText">
+            Cut_en: -
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Footer Engine Stats & Wikipedia Link -->
+    <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[10px] mono text-slate-400">
+      <span id="hudEngineStats">Corpus: enwiki Only • 32-Tier Bank Ready</span>
+      <a id="hudWikiLink" href="https://en.wikipedia.org" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:underline">Open enwiki Article ↗</a>
+    </div>
+  </aside>
+
+</main>
+
+<script>
+(function() {
+  "use strict";
+
+  const PRIZE_LADDER = [
+    "$100", "$200", "$300", "$500", "$1,000",
+    "$2,000", "$4,000", "$8,000", "$16,000", "$32,000",
+    "$64,000", "$125,000", "$250,000", "$500,000", "$1,000,000"
+  ];
+  const SAFE_HAVENS = { 4: "$1,000", 9: "$32,000" };
+
+  const ENWIKI_BANK = [
+    // Tier 1 ($100)
+    { tier: 1, ans: "Photosynthesis", type: "BiologicalProcess",
+      en: "____ is a system of biological processes by which photosynthetic organisms, such as most plants, algae, and cyanobacteria, convert light energy, typically from sunlight, into the chemical energy necessary to fuel their metabolism.",
+      ja: "植物・藻類・シアノバクテリアなどが光エネルギーを化学エネルギーに変換する生物学的プロセスは？",
+      dist: ["Cellular respiration", "Fermentation", "Osmosis"],
+      edges: ["plants(w=42)", "sunlight(w=39)", "algae(w=31)", "metabolism(w=28)"] },
+    { tier: 1, ans: "Jupiter", type: "Planet",
+      en: "____ is the fifth planet from the Sun and the largest in the Solar System. It is a gas giant with a mass more than two and a half times that of all the other planets in the Solar System combined.",
+      ja: "太陽系で太陽から5番目に位置し、他の全惑星の合計質量の2.5倍以上を持つ最大のガス惑星は？",
+      dist: ["Saturn", "Neptune", "Venus"],
+      edges: ["planet(w=54)", "Solar(w=46)", "giant(w=37)", "fifth(w=29)"] },
+
+    // Tier 2 ($200)
+    { tier: 2, ans: "William Shakespeare", type: "Person",
+      en: "____ was an English playwright, poet and actor. He is widely regarded as the greatest writer in the English language and the world's pre-eminent dramatist, often called England's national poet and the 'Bard of Avon'.",
+      ja: "『エイヴォンの詩人』とも呼ばれ、英語圏で最も偉大な劇作家・詩人と評されるイングランドの人物は？",
+      dist: ["Charles Dickens", "Geoffrey Chaucer", "Christopher Marlowe"],
+      edges: ["playwright(w=58)", "Avon(w=64)", "dramatist(w=51)", "poet(w=41)"] },
+    { tier: 2, ans: "DNA", type: "Biomolecule",
+      en: "Deoxyribonucleic acid, commonly abbreviated as ____, is a polymer composed of two polynucleotide chains that coil around each other to form a double helix carrying genetic instructions for all known organisms.",
+      ja: "2本のポリヌクレオチド鎖が二重らせんを形成し、既知の全生物の遺伝情報を担う生体高分子は？",
+      dist: ["ATP", "RNA", "Hemoglobin"],
+      edges: ["helix(w=67)", "polynucleotide(w=61)", "genetic(w=49)", "polymer(w=31)"] },
+
+    // Tier 3 ($300)
+    { tier: 3, ans: "Mount Everest", type: "Mountain",
+      en: "____ is Earth's highest mountain above sea level, located in the Mahalangur Himal sub-range of the Himalayas. The China–Nepal border runs across its summit point of 8,848.86 m.",
+      ja: "ヒマラヤ山脈のマハランぐール・ヒマールに位置し、中国とネパールの国境が山頂を通る世界最高峰は？",
+      dist: ["K2", "Kangchenjunga", "Matterhorn"],
+      edges: ["Himalayas(w=59)", "summit(w=44)", "Nepal(w=48)", "highest(w=36)"] },
+    { tier: 3, ans: "Python (programming language)", type: "ProgrammingLanguage",
+      en: "____ is a high-level, general-purpose programming language. Its design philosophy emphasizes code readability with the use of significant indentation, created by Guido van Rossum and first released in 1991.",
+      ja: "グイド・ヴァンロッサムが設計し、インデントによる高い可読性を重視して1991年に公開された汎用プログラミング言語は？",
+      dist: ["Ruby (programming language)", "Java (programming language)", "Haskell"],
+      edges: ["Guido(w=72)", "Rossum(w=74)", "indentation(w=53)", "readability(w=41)"] },
+
+    // Tier 4 ($500)
+    { tier: 4, ans: "Albert Einstein", type: "Scientist",
+      en: "____ was a German-born theoretical physicist who is best known for developing the theory of relativity. He also made important contributions to quantum mechanics and received the 1921 Nobel Prize in Physics for his discovery of the law of the photoelectric effect.",
+      ja: "相対性理論を構築し、光電効果の法則の発見で1921年ノーベル物理学賞を受賞した理論物理学者は？",
+      dist: ["Niels Bohr", "Max Planck", "Werner Heisenberg"],
+      edges: ["relativity(w=78)", "photoelectric(w=66)", "physicist(w=45)", "1921(w=38)"] },
+    { tier: 4, ans: "Periodic table", type: "ScientificConcept",
+      en: "The ____, also known as the periodic table of the elements, is an ordered arrangement of the chemical elements into rows ('periods') and columns ('groups'), first formulated with predictive power by Russian chemist Dmitri Mendeleev in 1869.",
+      ja: "1869年にロシアの化学者ドミトリ・メンデレーエフが予測力を伴う形で体系化した、化学元素を周期と族に配列した表は？",
+      dist: ["Electronegativity", "Bohr model", "Avogadro constant"],
+      edges: ["Mendeleev(w=79)", "elements(w=55)", "Dmitri(w=63)", "1869(w=44)"] },
+
+    // Tier 5 ($1,000 - SAFE HAVEN)
+    { tier: 5, ans: "Great Wall of China", type: "Monument",
+      en: "The ____ is a series of fortifications that were built across the historical northern borders of ancient Chinese states and Imperial China as protection against various nomadic groups from the Eurasian Steppe.",
+      ja: "ユーラシア・ステップの遊牧民からの防衛のため、古代中国から歴代王朝が北方国境沿いに築いた城壁群は？",
+      dist: ["Forbidden City", "Terracotta Army", "Hadrian's Wall"],
+      edges: ["fortifications(w=57)", "nomadic(w=46)", "Imperial(w=39)", "Steppe(w=42)"] },
+    { tier: 5, ans: "Leonardo da Vinci", type: "Artist",
+      en: "____ was an Italian polymath of the High Renaissance who was active as a painter, draughtsman, engineer, scientist, theorist, sculptor, and architect, famous for works including the Mona Lisa and The Last Supper.",
+      ja: "『モナ・リザ』や『最後の晩餐』で知られる、盛期ルネサンスのイタリアの万能の天才（画家・科学者・技術者）は？",
+      dist: ["Michelangelo", "Raphael", "Galileo Galilei"],
+      edges: ["Renaissance(w=61)", "Mona(w=74)", "polymath(w=65)", "Supper(w=58)"] },
+
+    // Tier 6 ($2,000)
+    { tier: 6, ans: "Rosetta Stone", type: "Artifact",
+      en: "The ____ is a stele of granodiorite inscribed with three versions of a decree issued in 196 BC during the Ptolemaic dynasty of Egypt, in Ancient Egyptian hieroglyphs, Demotic script, and Ancient Greek.",
+      ja: "紀元前196年のプトレマイオス朝の勅令がヒエログリフ・デモティック・古代ギリシア語の3種で刻まれた石碑は？",
+      dist: ["Code of Hammurabi", "Behistun Inscription", "Dead Sea Scrolls"],
+      edges: ["hieroglyphs(w=69)", "Demotic(w=73)", "Ptolemaic(w=58)", "stele(w=55)"] },
+    { tier: 6, ans: "Plate tectonics", type: "GeologicalTheory",
+      en: "____ is the scientific theory that Earth's lithosphere comprises a number of large tectonic plates, which have been slowly moving since about 3.4 billion years ago, building on Alfred Wegener's concept of continental drift.",
+      ja: "アルフレッド・ウェゲナーの大陸移動説を発展させ、地球のリソスフェアが複数のプレートに分かれて運動すると説明する地質学理論は？",
+      dist: ["Seafloor spreading", "Uniformitarianism", "Isostasy"],
+      edges: ["lithosphere(w=74)", "Wegener(w=71)", "continental(w=52)", "plates(w=63)"] },
+
+    // Tier 7 ($4,000)
+    { tier: 7, ans: "Alan Turing", type: "Scientist",
+      en: "____ was an English mathematician, computer scientist, logician, cryptanalyst, philosopher and theoretical biologist. During the Second World War, he worked for the Government Code and Cypher School at Bletchley Park, Britain's codebreaking centre.",
+      ja: "第二次世界大戦中にブレッチリー・パークで暗号解読に従事した、計算機科学の父と呼ばれるイギリスの数学者は？",
+      dist: ["John von Neumann", "Claude Shannon", "Alonzo Church"],
+      edges: ["Bletchley(w=76)", "cryptanalyst(w=68)", "codebreaking(w=62)", "logician(w=47)"] },
+    { tier: 7, ans: "Marie Curie", type: "Scientist",
+      en: "____ was a Polish and naturalised-French physicist and chemist who conducted pioneering research on radioactivity. She was the first woman to win a Nobel Prize and the only person to win a Nobel Prize in two scientific fields, discovering polonium and radium.",
+      ja: "放射能の先駆的研究を行い、ポロニウムとラジウムを発見して史上唯一2つの自然科学分野でノーベル賞を受賞した科学者は？",
+      dist: ["Lise Meitner", "Irène Joliot-Curie", "Rosalind Franklin"],
+      edges: ["polonium(w=79)", "radium(w=77)", "radioactivity(w=68)", "Polish(w=49)"] },
+
+    // Tier 8 ($8,000)
+    { tier: 8, ans: "Penicillin", type: "Drug",
+      en: "____ is a group of beta-lactam antibiotics originally obtained from Penicillium moulds, principally P. chrysogenum and P. rubens. Most clinical forms were discovered after Alexander Fleming noticed antibacterial action in 1928.",
+      ja: "1928年にアレクサンダー・フレミングがアオカビの抗菌作用から発見したβ-ラクタム系抗生物質群は？",
+      dist: ["Streptomycin", "Insulin", "Aspirin"],
+      edges: ["Fleming(w=75)", "Penicillium(w=79)", "antibiotics(w=61)", "1928(w=43)"] },
+    { tier: 8, ans: "Byzantine Empire", type: "FormerCountry",
+      en: "The ____, also referred to as the Eastern Roman Empire, was the continuation of the Roman Empire centred in Constantinople during Late Antiquity and the Middle Ages, surviving until the fall of Constantinople to the Ottoman Empire in 1453.",
+      ja: "コンスタンティノープルを首都として古代末期から中世にかけて存続し、1453年にオスマン帝国により滅亡した東ローマ帝国は？",
+      dist: ["Holy Roman Empire", "Sasanian Empire", "Abbasid Caliphate"],
+      edges: ["Constantinople(w=78)", "1453(w=71)", "Ottoman(w=56)", "Roman(w=52)"] },
+
+    // Tier 9 ($16,000)
+    { tier: 9, ans: "Machu Picchu", type: "WorldHeritageSite",
+      en: "____ is a 15th-century Inca citadel located in the Eastern Cordillera of southern Peru on a 2,430-meter mountain ridge, often referred to as the 'Lost City of the Incas' and brought to international attention by Hiram Bingham in 1911.",
+      ja: "ペルー南部アンデス山脈の標高2,430mの尾根にあり、ハイラム・ビンガムが1911年に世界に紹介した15世紀インカの城塞都市は？",
+      dist: ["Chichen Itza", "Teotihuacan", "Nazca Lines"],
+      edges: ["Inca(w=71)", "citadel(w=64)", "Bingham(w=69)", "Peru(w=53)"] },
+    { tier: 9, ans: "Fourier transform", type: "MathematicalConcept",
+      en: "In mathematics, the ____ is an integral transform that converts a function of time or space into a function of frequency, decomposing waveforms into sinusoidal components.",
+      ja: "時間や空間の関数を周波数領域の関数へと変換し、波形を正弦波成分に分解する数学の積分変換は？",
+      dist: ["Laplace transform", "Taylor series", "Z-transform"],
+      edges: ["frequency(w=68)", "sinusoidal(w=73)", "integral(w=57)", "transform(w=54)"] },
+
+    // Tier 10 ($32,000 - SAFE HAVEN)
+    { tier: 10, ans: "Mitochondrion", type: "Organelle",
+      en: "A ____ is an organelle found in the cells of most eukaryotes, such as animals, plants and fungi. It has a double membrane structure and uses aerobic respiration to generate adenosine triphosphate (ATP), popularly nicknamed the 'powerhouse of the cell'.",
+      ja: "二重膜構造を持ち、好気呼吸によってATPを産生することから『細胞の発電所』と呼ばれる細胞小器官は？",
+      dist: ["Ribosome", "Golgi apparatus", "Endoplasmic reticulum"],
+      edges: ["organelle(w=66)", "eukaryotes(w=58)", "triphosphate(w=63)", "powerhouse(w=71)"] },
+    { tier: 10, ans: "Magna Carta", type: "HistoricalDocument",
+      en: "____ is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215, drafted to make peace between the unpopular king and a group of rebel barons.",
+      ja: "1215年6月15日にイングランド王ジョンがラニミードで反乱貴族との講和のために承認した大憲章は？",
+      dist: ["Bill of Rights 1689", "Domesday Book", "Edict of Nantes"],
+      edges: ["Runnymede(w=81)", "1215(w=76)", "barons(w=67)", "charter(w=59)"] },
+
+    // Tier 11 ($64,000)
+    { tier: 11, ans: "Cherenkov radiation", type: "PhysicsPhenomenon",
+      en: "____ is electromagnetic radiation emitted when a charged particle (such as an electron) passes through a dielectric medium at a speed greater than the phase velocity of light in that medium, producing the characteristic blue glow of underwater nuclear reactors.",
+      ja: "荷電粒子が誘電体中をその媒質中の光の位相速度より速く通過する際に放出され、水中原子炉の青い発光の原因となる電磁波は？",
+      dist: ["Bremsstrahlung", "Synchrotron radiation", "Compton scattering"],
+      edges: ["dielectric(w=64)", "velocity(w=52)", "reactors(w=57)", "blue(w=41)"] },
+    { tier: 11, ans: "CRISPR", type: "Biotechnology",
+      en: "____ is a family of DNA sequences found in the genomes of prokaryotic organisms such as bacteria and archaea, used with Cas9 enzymes as a revolutionary gene-editing tool recognized by the 2020 Nobel Prize in Chemistry.",
+      ja: "原核生物のゲノムに見られる反復配列に由来し、Cas9酵素と組み合わせてゲノム編集技術として2020年ノーベル化学賞の対象となったものは？",
+      dist: ["Polymerase chain reaction", "RNA interference", "Southern blot"],
+      edges: ["Cas9(w=83)", "prokaryotic(w=65)", "genomes(w=58)", "archaea(w=54)"] },
+
+    // Tier 12 ($125,000)
+    { tier: 12, ans: "Peace of Westphalia", type: "Treaty",
+      en: "The ____ is the collective name for two peace treaties signed in October 1648 in the Westphalian cities of Osnabrück and Münster, ending the Thirty Years' War and Eighty Years' War.",
+      ja: "1648年10月にオスナブリュックとミュンスターで締結され、三十年戦争と八十年戦争を終結させた講和条約は？",
+      dist: ["Peace of Utrecht", "Treaty of Tordesillas", "Congress of Vienna"],
+      edges: ["1648(w=74)", "Münster(w=68)", "Thirty(w=56)", "Osnabrück(w=71)"] },
+    { tier: 12, ans: "Edsger W. Dijkstra", type: "Scientist",
+      en: "____ was a Dutch computer scientist, programmer, software engineer, and mathematical scientist, renowned for his 1956 shortest-path graph algorithm, structured programming advocacy, and the semaphore construct.",
+      ja: "グラフの最短経路アルゴリズム（1956年）、構造化プログラミングの提唱、セマフォの考案で知られるオランダの計算機科学者は？",
+      dist: ["Donald Knuth", "Tony Hoare", "Niklaus Wirth"],
+      edges: ["Dutch(w=62)", "semaphore(w=74)", "shortest(w=67)", "structured(w=55)"] },
+
+    // Tier 13 ($250,000)
+    { tier: 13, ans: "Antikythera mechanism", type: "Artifact",
+      en: "The ____ is an Ancient Greek hand-powered orrery, described as the oldest known example of an analogue computer, used to predict astronomical positions, eclipses, and the four-year cycle of athletic games such as the ancient Olympic Games.",
+      ja: "天体位置や日食、古代オリンピックの周期を予測するために使われた、世界最古のアナログ計算機とされる古代ギリシアの歯車装置は？",
+      dist: ["Astrolabe", "Phaistos Disc", "Voynich manuscript"],
+      edges: ["orrery(w=77)", "analogue(w=63)", "eclipses(w=54)", "Greek(w=46)"] },
+    { tier: 13, ans: "Katalin Karikó", type: "Scientist",
+      en: "____ is a Hungarian-American biochemist who specializes in ribonucleic acid (RNA)-mediated mechanisms, discovering nucleoside-modified mRNA with Drew Weissman to suppress immunogenicity and sharing the 2023 Nobel Prize in Physiology or Medicine.",
+      ja: "ドリュー・ワイスマンと共にヌクレオシド修飾mRNAによる免疫反応抑制を発見し、2023年ノーベル生理学・医学賞を受賞した生化学者は？",
+      dist: ["Jennifer Doudna", "Emmanuelle Charpentier", "Svante Pääbo"],
+      edges: ["Weissman(w=82)", "nucleoside(w=75)", "mRNA(w=78)", "Hungarian(w=61)"] },
+
+    // Tier 14 ($500,000)
+    { tier: 14, ans: "Emmy Noether", type: "Scientist",
+      en: "____ was a German mathematician who made many important contributions to abstract algebra and theoretical physics. She proved a landmark theorem showing that every differentiable symmetry of the action of a physical system has a corresponding conservation law.",
+      ja: "抽象代数学と理論物理学に多大な貢献を残し、『系の作用の連続対称性に対応する保存則が存在する』定理を証明したドイツの数学者は？",
+      dist: ["Sofia Kovalevskaya", "Sophie Germain", "Lise Meitner"],
+      edges: ["symmetry(w=72)", "conservation(w=65)", "algebra(w=69)", "mathematician(w=51)"] },
+    { tier: 14, ans: "Subrahmanyan Chandrasekhar", type: "Scientist",
+      en: "____ was an Indian-born American theoretical physicist who determined the maximum mass of a stable white dwarf star—approximately 1.44 solar masses—above which electron degeneracy pressure cannot prevent gravitational collapse.",
+      ja: "白色矮星が電子の縮退圧で重力崩壊を支えられる上限質量（太陽質量の約1.44倍）を理論的に導出したインド出身の理論物理学者は？",
+      dist: ["Satyendra Nath Bose", "Meghnad Saha", "C. V. Raman"],
+      edges: ["dwarf(w=79)", "degeneracy(w=76)", "1.44(w=71)", "collapse(w=58)"] },
+
+    // Tier 15 ($1,000,000 - GRAND PRIZE!)
+    { tier: 15, ans: "Gödel's incompleteness theorems", type: "Theorem",
+      en: "____ are two theorems of mathematical logic published in 1931 that demonstrate the inherent limitations of every formal axiomatic system capable of modelling basic arithmetic, proving that such a consistent system cannot prove all truths about arithmetic nor demonstrate its own consistency.",
+      ja: "1931年に発表された数理論理学の2つの定理で、自然数論を含む無矛盾な公理系には証明も反証もできない命題が存在し、自身の無矛盾性も証明できないことを示したものは？",
+      dist: ["Church–Turing thesis", "Banach–Tarski paradox", "Zermelo–Fraenkel set theory"],
+      edges: ["axiomatic(w=76)", "consistency(w=73)", "1931(w=64)", "arithmetic(w=61)"] },
+    { tier: 15, ans: "Langlands program", type: "MathematicalTheory",
+      en: "In mathematics, the ____ is a web of far-reaching and consequential conjectures about connections between number theory, automorphic forms, Galois groups, and geometry, proposed in a 1967 letter to André Weil.",
+      ja: "1967年のアンドレ・ヴェイユへの書簡で提唱された、整数論・保型形式・ガロア群・幾何学を壮大に結びつける現代数学の予想群は？",
+      dist: ["Erlangen program", "Hilbert's problems", "Birch and Swinnerton-Dyer conjecture"],
+      edges: ["automorphic(w=82)", "Galois(w=77)", "Weil(w=74)", "conjectures(w=65)"] }
+  ].map(function(q) {
+    q.ans = q.ans.trim();
+    q.dist = q.dist.map(function(d){ return d.trim(); });
+    return q;
+  });
+
+
+  const IS_PY_SERVER = (window.location.protocol === "http:" || window.location.protocol === "https:");
+
+  async function fetchServerStatus() {
+    if (!IS_PY_SERVER) return;
+    try {
+      const resp = await fetch("/api/status");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      document.getElementById("engineBadge").textContent = data.engine_label || "Python Live Engine";
+      document.getElementById("hudEngineStats").textContent =
+        "Words:" + data.words + " • Docs:" + data.docs + " • Params:" + data.params;
+    } catch (err) {
+      // Fallback silently
+    }
+  }
+
+  async function fetchServerQuestion(stageIdx) {
+    if (!IS_PY_SERVER) return null;
+    try {
+      const excl = encodeURIComponent(state.usedTitles.join("|"));
+      const resp = await fetch("/api/question?stage=" + stageIdx + "&exclude=" + excl);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      if (data && data.choices && data.choices.length === 4) {
+        state.usedTitles.push(data.choices[data.answerIdx]);
+        return data;
+      }
+    } catch (err) {
+      return null;
+    }
+    return null;
+  }
+
+  async function sendReinforceToServer(quizText, truthWord) {
+    if (!IS_PY_SERVER) return null;
+    try {
+      const resp = await fetch("/api/reinforce", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quiz_text: quizText, truth_word: truthWord })
+      });
+      if (!resp.ok) return null;
+      return await resp.json();
+    } catch (err) {
+      return null;
+    }
+  }
+
+
+  // ============================================================================
+  // Web Audio Synthesizer for Millionaire Studio Sound Effects
+  // ============================================================================
+  let audioCtx = null;
+  let soundOn = true;
+
+  function playShowSfx(kind) {
+    if (!soundOn) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(function(){});
+    const now = audioCtx.currentTime;
+
+    function tone(freq, t0, dur, type, vol) {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, now + t0);
+      g.gain.setValueAtTime(vol || 0.08, now + t0);
+      g.gain.exponentialRampToValueAtTime(0.001, now + t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now + t0); o.stop(now + t0 + dur + 0.02);
+    }
+
+    if (kind === "select") {
+      tone(330, 0, 0.14, "triangle", 0.08);
+      tone(440, 0.06, 0.22, "sine", 0.07);
+    } else if (kind === "lock") {
+      tone(196, 0, 0.35, "sawtooth", 0.06);
+      tone(293.66, 0.05, 0.35, "triangle", 0.08);
+    } else if (kind === "correct") {
+      tone(523.25, 0, 0.14, "triangle", 0.09);
+      tone(659.25, 0.10, 0.14, "triangle", 0.09);
+      tone(783.99, 0.20, 0.18, "triangle", 0.10);
+      tone(1046.5, 0.32, 0.42, "sine", 0.11);
+    } else if (kind === "wrong") {
+      tone(220, 0, 0.25, "sawtooth", 0.08);
+      tone(155.56, 0.18, 0.50, "sawtooth", 0.09);
+    } else if (kind === "lifeline") {
+      tone(587.33, 0, 0.10, "sine", 0.08);
+      tone(880.0, 0.10, 0.22, "sine", 0.08);
+    }
+  }
+
+  // ============================================================================
+  // Game State
+  // ============================================================================
+  const state = {
+    mode: "human",
+    stage: 0,
+    gameOver: false,
+    used5050: false,
+    usedPhone: false,
+    usedPoll: false,
+    alwaysShowSpoiler: false,
+    selectedIdx: -1,
+    lockedIn: false,
+    reinforcedThisQ: false,
+    eliminatedIndices: [],
+    currentQ: null,
+    usedTitles: [],
+    reinforcedBoosts: {},
+    botAutoRunning: false,
+    botTimer: null,
+    botTotalAnswered: 0,
+    botTotalCorrect: 0,
+    loadingQuestion: false
+  };
+
+  function currentSafePrize() {
+    if (state.stage >= 10) return SAFE_HAVENS[9];
+    if (state.stage >= 5) return SAFE_HAVENS[4];
+    return "$0";
+  }
+
+  function currentWalkAwayPrize() {
+    return state.stage === 0 ? "$0" : PRIZE_LADDER[state.stage - 1];
+  }
+
+  // ============================================================================
+  // In-Browser FastQuizBot Telemetry Simulator (Canvas Preview / Offline Fallback)
+  // ============================================================================
+  function buildSimulatedQuestion(stageIdx) {
+    const targetTier = stageIdx + 1;
+    let cands = ENWIKI_BANK.filter(function(q) { return state.usedTitles.indexOf(q.ans) < 0; });
+    if (cands.length === 0) { state.usedTitles = []; cands = ENWIKI_BANK.slice(); }
+    cands.sort(function(a, b) { return Math.abs(a.tier - targetTier) - Math.abs(b.tier - targetTier); });
+    const picked = cands[Math.floor(Math.random() * Math.min(2, cands.length))];
+    state.usedTitles.push(picked.ans);
+
+    const opts = [picked.ans].concat(picked.dist);
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+    }
+    const ansIdx = opts.indexOf(picked.ans);
+
+    const stop = new Set(["is","a","an","the","of","by","which","such","as","most","and","to","into","their","from","in","more","than","that","all","other","was","he","she","for","with","on","its","are","or","at","has","were","been","who"]);
+    const cutWords = picked.en.replace(/[^a-zA-Z0-9\s]/g, " ").split(/\s+/).filter(function(w) {
+      return w.length > 1 && !stop.has(w.toLowerCase());
+    });
+
+    const difficultyNoise = stageIdx * 0.015;
+    const boost = state.reinforcedBoosts[picked.ans] ? 0.14 : 0.0;
+    const rawMetrics = opts.map(function(name, idx) {
+      const isTruth = (idx === ansIdx);
+      const base = isTruth
+        ? Math.min(0.98, 0.89 - difficultyNoise * 0.42 + boost)
+        : (0.15 + Math.random() * (0.24 + difficultyNoise));
+      return {
+        name: name,
+        idx: idx,
+        bow: Math.max(0.02, Math.min(0.99, base + (Math.random() - 0.5) * 0.10)),
+        jac: Math.max(0.01, Math.min(0.98, base * 0.85 + (Math.random() - 0.5) * 0.11)),
+        ord: Math.max(0.01, Math.min(0.98, base * 0.79 + (Math.random() - 0.5) * 0.11)),
+        bm25: Math.max(0.02, Math.min(0.99, base * 0.94 + (Math.random() - 0.5) * 0.09)),
+        cross: Math.max(0.01, Math.min(0.995, (isTruth ? (0.93 + boost * 0.5) : 0.14) + (Math.random() - 0.5) * (0.12 + difficultyNoise)))
+      };
+    });
+
+    ["bow", "jac", "ord", "bm25", "cross"].forEach(function(k) {
+      const vals = rawMetrics.map(function(m) { return m[k]; });
+      const mi = Math.min.apply(null, vals), ma = Math.max.apply(null, vals);
+      rawMetrics.forEach(function(m) {
+        m["n_" + k] = (ma === mi) ? 0.0 : (m[k] - mi) / (ma - mi);
+      });
+    });
+
+    const sz = Number(Math.max(0.24, Math.min(0.86, 0.77 - stageIdx * 0.025 + boost + (Math.random() - 0.5) * 0.07)).toFixed(3));
+    const rrfState = sz < 0.30 ? "Flat" : "BoW";
+    const rrfWeights = sz < 0.30 ? [1.0, 1.0, 1.0, 1.0, 1.0] : [10.0, 0.1, 0.1, 0.1, 0.1];
+
+    // Exact apply_rrf(k=60) across the 4 choices
+    const metricKeys = ["bow", "jac", "ord", "bm25", "cross"];
+    const rrfMap = {};
+    rawMetrics.forEach(function(m) { rrfMap[m.idx] = 0.0; });
+    metricKeys.forEach(function(mk, wi) {
+      const ranked = rawMetrics.slice().sort(function(a, b) { return b[mk] - a[mk]; });
+      ranked.forEach(function(item, rIdx) {
+        rrfMap[item.idx] += rrfWeights[wi] * (1.0 / (60.0 + rIdx + 1.0));
+      });
+    });
+
+    rawMetrics.forEach(function(m) {
+      const logit = -2.45 + 1.45 * m.n_bow + 0.75 * m.n_jac + 0.65 * m.n_ord + 1.15 * m.n_bm25 + 2.18 * m.n_cross;
+      m.nnProb = 1.0 / (1.0 + Math.exp(-logit));
+      m.rrfScore = rrfMap[m.idx];
+    });
+
+    const sortedByNn = rawMetrics.slice().sort(function(a, b) { return b.nnProb - a.nnProb; });
+    const botPickIdx = sortedByNn[0].idx;
+    const evalGrade = sz < 0.30 ? "F" : (sz < 0.45 ? "C" : (sz < 0.60 ? "A" : "S"));
+
+    return {
+      questionEn: picked.en,
+      questionJa: picked.ja,
+      choices: opts,
+      answerIdx: ansIdx,
+      tierLabel: "Stage " + (stageIdx + 1) + " • DBpedia: " + picked.type,
+      wikiUrl: "https://en.wikipedia.org/wiki/" + encodeURIComponent(picked.ans.replace(/ /g, "_")),
+      telemetry: {
+        botPickIdx: botPickIdx,
+        botPickWord: opts[botPickIdx],
+        decisionMode: sortedByNn[0].nnProb >= 0.5 ? ("StackingNN(" + rrfState + ")") : "Greedy",
+        sz: sz,
+        evalGrade: evalGrade,
+        rrfMode: rrfState === "Flat" ? "Flat [1,1,1,1,1]" : "BoW [10,0.1..]",
+        step2Status: "Quiz • " + (sz < 0.05 ? "Step2 Search" : "1-Step Direct"),
+        hintWord: (cutWords[0] || "-") + " (hit=1)",
+        cutEn: cutWords.join(" "),
+        openRecall: [picked.ans].concat(picked.dist.slice(0, 2)).join(" › ") + " | CSR: " + picked.edges.join(", "),
+        candidates: rawMetrics
+      }
+    };
+  }
+
+  // ============================================================================
+  // UI Rendering
+  // ============================================================================
+  function renderMoneyLadder() {
+    const box = document.getElementById("moneyLadderList");
+    box.innerHTML = "";
+    for (let i = 14; i >= 0; i--) {
+      const row = document.createElement("div");
+      const isCurrent = (i === state.stage && !state.gameOver);
+      const isPassed  = (i < state.stage);
+      const isHaven   = (i === 4 || i === 9 || i === 14);
+      let cls = "px-2 py-0.5 rounded flex items-center justify-between ";
+      if (isCurrent) cls += "bg-amber-400 text-slate-950 font-black";
+      else if (isPassed) cls += "text-emerald-400 font-semibold";
+      else if (isHaven) cls += "text-slate-100 font-bold";
+      else cls += "text-amber-200/75";
+      row.className = cls;
+      row.innerHTML = '<span>' + (i + 1) + '</span><span>' + (isCurrent ? "◆ " : "") + PRIZE_LADDER[i] + '</span>';
+      box.appendChild(row);
+    }
+  }
+
+  function renderTelemetryHUD() {
+    const q = state.currentQ;
+    if (!q) return;
+    const t = q.telemetry;
+    const showUnmasked = (state.mode === "bot") || state.lockedIn || state.alwaysShowSpoiler;
+
+    document.getElementById("hudMaskedNotice").classList.toggle("hidden", showUnmasked);
+
+    document.getElementById("hudWikiLink").href = showUnmasked ? q.wikiUrl : "https://en.wikipedia.org";
+    document.getElementById("hudWikiLink").textContent = showUnmasked ? ("enwiki: " + q.choices[q.answerIdx] + " ↗") : "en.wikipedia.org ↗";
+
+    const gradeEl = document.getElementById("hudEvalGradeBadge");
+    const gradeColors = {
+      S: "text-amber-300 border-amber-400/60",
+      A: "text-emerald-300 border-emerald-400/60",
+      C: "text-sky-300 border-sky-400/60",
+      F: "text-rose-300 border-rose-400/60"
+    };
+    gradeEl.textContent = "Eval: " + t.evalGrade;
+    gradeEl.className = "px-2.5 py-0.5 rounded-full bg-slate-900 border text-xs font-black mono " + (gradeColors[t.evalGrade] || "text-slate-200");
+
+    const letter = ["A", "B", "C", "D"][t.botPickIdx] || "?";
+    document.getElementById("hudBotPick").textContent = showUnmasked ? (letter + ": " + t.botPickWord) : "🔒 Locked ([👁️ HUD] to peek)";
+    document.getElementById("hudDecisionMode").textContent = t.decisionMode;
+    document.getElementById("hudConfidenceVal").textContent = Number(t.sz).toFixed(3);
+    document.getElementById("hudRrfWeightMode").textContent = t.rrfMode;
+    document.getElementById("hudBotAccuracy").textContent = state.botTotalCorrect + " / " + state.botTotalAnswered;
+    document.getElementById("hudStep2Status").textContent = t.step2Status;
+    document.getElementById("hudHintWord").textContent = "hint: " + t.hintWord;
+    document.getElementById("hudOpenRecallText").textContent = showUnmasked
+      ? ("Recall: " + t.openRecall)
+      : "Recall: [Masked until Final Answer — Bot confidence Distribution shown above]";
+    document.getElementById("hudCutTokensText").textContent = "Cut_en: " + t.cutEn;
+
+    // In masked mode, sort by NN prob anonymously (Rank #1..#4) so A/B/C/D order isn't leaked!
+    const displayList = showUnmasked
+      ? t.candidates.map(function(c, i) { return { c: c, label: ["A","B","C","D"][i] + ":" + c.name, isPick: i === t.botPickIdx, isTruth: state.lockedIn && i === q.answerIdx }; })
+      : t.candidates.slice().sort(function(a, b) { return b.nnProb - a.nnProb; }).map(function(c, r) { return { c: c, label: "Cand #" + (r + 1) + " [🔒]", isPick: r === 0, isTruth: false }; });
+
+    const barsEl = document.getElementById("hudChoiceBars");
+    barsEl.innerHTML = "";
+    displayList.forEach(function(item) {
+      const c = item.c;
+      const pct = (c.nnProb * 100).toFixed(1);
+      const rrfStr = (c.rrfScore !== undefined) ? c.rrfScore.toFixed(3) : "-";
+      const barColor = item.isTruth ? "bg-emerald-400" : (item.isPick ? "bg-amber-400" : "bg-sky-500");
+      const d = document.createElement("div");
+      d.className = "flex items-center gap-1.5 text-[10px] mono";
+      d.innerHTML =
+        '<span class="w-28 truncate ' + (item.isPick ? 'text-amber-300 font-bold' : 'text-slate-300') + '">' + item.label + '</span>' +
+        '<div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ' + barColor + '" style="width:' + Math.max(2, Number(pct)) + '%"></div></div>' +
+        '<span class="w-24 text-right ' + (item.isPick ? 'text-amber-300 font-bold' : 'text-slate-400') + '">' + pct + '%|' + rrfStr + '</span>';
+      barsEl.appendChild(d);
+    });
+
+    const tbody = document.getElementById("hudFeatureTableBody");
+    tbody.innerHTML = "";
+    displayList.forEach(function(item) {
+      const c = item.c;
+      const tr = document.createElement("tr");
+      tr.className = item.isPick
+        ? "bg-amber-500/10 text-amber-200 font-bold border-b border-slate-800"
+        : "text-slate-300 border-b border-slate-900";
+      tr.innerHTML =
+        '<td class="py-1 pr-1 truncate max-w-[105px]">' + item.label + '</td>' +
+        '<td class="py-1 px-1 text-right">' + Number(c.n_bow).toFixed(2) + '</td>' +
+        '<td class="py-1 px-1 text-right">' + Number(c.n_jac).toFixed(2) + '</td>' +
+        '<td class="py-1 px-1 text-right">' + Number(c.n_ord).toFixed(2) + '</td>' +
+        '<td class="py-1 px-1 text-right">' + Number(c.n_bm25).toFixed(2) + '</td>' +
+        '<td class="py-1 pl-1 text-right text-amber-300">' + Number(c.n_cross).toFixed(2) + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderStageView() {
+    const q = state.currentQ;
+    if (!q) return;
+
+    document.getElementById("stageBadge").textContent = "Q" + (state.stage + 1) + " / 15 • " + PRIZE_LADDER[state.stage];
+    document.getElementById("btnWalkAway").textContent = "💼 Drop Out (" + currentWalkAwayPrize() + ")";
+    document.getElementById("btnWalkAway").disabled = state.lockedIn || state.gameOver || state.stage === 0 || state.loadingQuestion;
+
+    document.getElementById("btnLife5050").disabled = state.used5050 || state.lockedIn || state.gameOver || state.loadingQuestion;
+    document.getElementById("btnLifePhone").disabled = state.usedPhone || state.lockedIn || state.gameOver || state.loadingQuestion;
+    document.getElementById("btnLifePoll").disabled = state.usedPoll || state.lockedIn || state.gameOver || state.loadingQuestion;
+
+    document.getElementById("difficultyTierLabel").textContent = q.tierLabel;
+    document.getElementById("questionEnText").textContent = q.questionEn;
+    document.getElementById("questionJaSub").textContent = q.questionJa ? ("🇯🇵 参考和訳: " + q.questionJa) : "";
+
+    const showConf = (state.mode === "bot") || state.lockedIn || state.alwaysShowSpoiler;
+    for (let i = 0; i < 4; i++) {
+      const btn = document.getElementById("choiceBtn_" + i);
+      document.getElementById("choiceTxt_" + i).textContent = q.choices[i];
+      const cProb = q.telemetry.candidates[i] ? (q.telemetry.candidates[i].nnProb * 100).toFixed(0) + "%" : "";
+      document.getElementById("choiceConf_" + i).textContent = showConf ? ("NN " + cProb) : "";
+
+      let cls = "hex-choice rounded-xl px-4 py-3 text-left flex items-center justify-between gap-2";
+      if (state.eliminatedIndices.indexOf(i) >= 0) cls += " eliminated-5050";
+      if (!state.lockedIn && state.selectedIdx === i) cls += " selected-pending";
+      if (state.lockedIn) {
+        if (i === q.answerIdx) cls += " locked-correct";
+        else if (i === state.selectedIdx && state.selectedIdx !== q.answerIdx) cls += " locked-wrong";
+      }
+      btn.className = cls;
+      btn.disabled = state.lockedIn || state.gameOver || state.mode === "bot" || state.eliminatedIndices.indexOf(i) >= 0 || state.loadingQuestion;
+    }
+
+    const botCtrl = document.getElementById("botPlayControls");
+    botCtrl.classList.toggle("hidden", state.mode !== "bot");
+    botCtrl.classList.toggle("flex", state.mode === "bot");
+
+    const showReinforce = state.lockedIn && !state.reinforcedThisQ && (q.telemetry.botPickIdx !== q.answerIdx || state.selectedIdx !== q.answerIdx);
+    document.getElementById("btnReinforceWA").classList.toggle("hidden", !showReinforce);
+    document.getElementById("btnConfirmFinal").classList.toggle("hidden", state.mode !== "human" || state.selectedIdx < 0 || state.lockedIn || state.gameOver);
+    document.getElementById("btnCancelFinal").classList.toggle("hidden", state.mode !== "human" || state.selectedIdx < 0 || state.lockedIn || state.gameOver);
+    document.getElementById("btnNextStage").classList.toggle("hidden", !state.lockedIn || state.gameOver);
+
+    renderMoneyLadder();
+    renderTelemetryHUD();
+  }
+
+  // ============================================================================
+  // Game Flow & Lifelines
+  // ============================================================================
+  async function loadStageQuestion(stageIdx) {
+    state.selectedIdx = -1;
+    state.lockedIn = false;
+    state.reinforcedThisQ = false;
+    state.eliminatedIndices = [];
+    state.loadingQuestion = true;
+    document.getElementById("lifelineResultBox").classList.add("hidden");
+
+    if (IS_PY_SERVER) {
+      document.getElementById("hostHeadline").textContent = "⏳ Fetching live enwiki question & running FastQuizBot 5-Brain inference...";
+    }
+
+    let serverQ = await fetchServerQuestion(stageIdx);
+    state.currentQ = serverQ || buildSimulatedQuestion(stageIdx);
+    state.loadingQuestion = false;
+
+    if (state.mode === "human") {
+      document.getElementById("hostHeadline").textContent = "For " + PRIZE_LADDER[stageIdx] + " — Question #" + (stageIdx + 1) + " from English Wikipedia!";
+      document.getElementById("hostSubtext").textContent = "Choose A, B, C, or D, or use a QuizBot Lifeline above.";
+      document.getElementById("finalAnswerPrompt").textContent = "Select an option (A–D) to challenge " + PRIZE_LADDER[stageIdx] + ".";
+    } else {
+      document.getElementById("hostHeadline").textContent = "🤖 FastQuizBot is analyzing Stage #" + (stageIdx + 1) + " (" + PRIZE_LADDER[stageIdx] + ")...";
+      document.getElementById("hostSubtext").textContent = "Evaluating CSR BoW, Jaccard, Word Order, BM25 & Cross-Encoder...";
+      document.getElementById("finalAnswerPrompt").textContent = "QuizBot Pick: " + ["A","B","C","D"][state.currentQ.telemetry.botPickIdx] + " (" + state.currentQ.telemetry.botPickWord + ")";
+    }
+    renderStageView();
+  }
+
+  function startNewRun() {
+    stopBotAuto();
+    state.stage = 0;
+    state.gameOver = false;
+    state.used5050 = false;
+    state.usedPhone = false;
+    state.usedPoll = false;
+    loadStageQuestion(0);
+  }
+
+  function resolveLockedChoice(chosenIdx) {
+    state.selectedIdx = chosenIdx;
+    state.lockedIn = true;
+    playShowSfx("lock");
+
+    const q = state.currentQ;
+    const isCorrect = (chosenIdx === q.answerIdx);
+
+    if (state.mode === "bot") {
+      state.botTotalAnswered++;
+      if (isCorrect) state.botTotalCorrect++;
+    }
+
+    if (isCorrect) {
+      playShowSfx("correct");
+      if (state.stage === 14) {
+        state.gameOver = true;
+        document.getElementById("hostHeadline").textContent = "🎉 MILLIONAIRE!! $1,000,000 CLEARED!!";
+        document.getElementById("hostSubtext").textContent = (state.mode === "bot" ? "FastQuizBot" : "You") + " conquered all 15 English Wikipedia stages!";
+        document.getElementById("finalAnswerPrompt").textContent = "🏆 Grand Prize Won: $1,000,000! Click [↻ New $1M Run] to play again.";
+        stopBotAuto();
+      } else {
+        document.getElementById("hostHeadline").textContent = "✅ CORRECT! (" + q.choices[q.answerIdx] + ") — Won " + PRIZE_LADDER[state.stage] + "!";
+        document.getElementById("hostSubtext").textContent = "Inspect FastQuizBot's 5-Brain breakdown on the right!";
+        document.getElementById("finalAnswerPrompt").textContent = "Ready for Stage #" + (state.stage + 2) + " (" + PRIZE_LADDER[state.stage + 1] + ").";
+      }
+    } else {
+      playShowSfx("wrong");
+      state.gameOver = true;
+      const prize = currentSafePrize();
+      document.getElementById("hostHeadline").textContent = "❌ WRONG! Correct enwiki title: [" + ["A","B","C","D"][q.answerIdx] + ": " + q.choices[q.answerIdx] + "]";
+      document.getElementById("hostSubtext").textContent = "Guaranteed Take-Home Prize: " + prize + " • Use [🧠 Reinforce] below to teach QuizBot!";
+      document.getElementById("finalAnswerPrompt").textContent = "Game Over — Take-Home Prize: " + prize + ".";
+      stopBotAuto();
+    }
+    renderStageView();
+  }
+
+  async function executeBotStep() {
+    if (state.loadingQuestion) return;
+    if (state.gameOver) {
+      startNewRun();
+      return;
+    }
+    if (state.lockedIn) {
+      state.stage++;
+      await loadStageQuestion(state.stage);
+      return;
+    }
+    const q = state.currentQ;
+    if (!q) return;
+
+    // Strategic Lifeline usage by FastQuizBot when confidence is modest
+    if (!state.used5050 && q.telemetry.sz < 0.46) {
+      trigger5050();
+    }
+    if (!state.usedPoll && state.stage >= 9 && q.telemetry.sz < 0.55) {
+      triggerAudiencePoll();
+    }
+
+    let bestIdx = q.telemetry.botPickIdx;
+    let bestProb = -1;
+    q.telemetry.candidates.forEach(function(c) {
+      if (state.eliminatedIndices.indexOf(c.idx) < 0 && c.nnProb > bestProb) {
+        bestProb = c.nnProb;
+        bestIdx = c.idx;
+      }
+    });
+    resolveLockedChoice(bestIdx);
+  }
+
+  function stopBotAuto() {
+    state.botAutoRunning = false;
+    if (state.botTimer) { clearInterval(state.botTimer); state.botTimer = null; }
+    document.getElementById("btnBotAutoToggle").textContent = "▶ Auto-Run Bot";
+  }
+
+  function toggleBotAuto() {
+    if (state.botAutoRunning) {
+      stopBotAuto();
+      return;
+    }
+    if (state.gameOver) startNewRun();
+    state.botAutoRunning = true;
+    document.getElementById("btnBotAutoToggle").textContent = "⏸ Pause Bot";
+    state.botTimer = setInterval(function() {
+      if (state.gameOver) { stopBotAuto(); return; }
+      executeBotStep();
+    }, 1250);
+  }
+
+  function trigger5050() {
+    if (state.used5050 || state.lockedIn || state.gameOver || !state.currentQ) return;
+    state.used5050 = true;
+    playShowSfx("lifeline");
+    const wrongs = [0, 1, 2, 3].filter(function(i) { return i !== state.currentQ.answerIdx; });
+    wrongs.sort(function() { return Math.random() - 0.5; });
+    state.eliminatedIndices = [wrongs[0], wrongs[1]];
+    if (state.eliminatedIndices.indexOf(state.selectedIdx) >= 0) state.selectedIdx = -1;
+    const box = document.getElementById("lifelineResultBox");
+    box.classList.remove("hidden");
+    box.textContent = "✂️ [50:50 Lifeline] Removed two incorrect options: " +
+      state.eliminatedIndices.map(function(i){ return ["A","B","C","D"][i]; }).join(" & ") + "!";
+    renderStageView();
+  }
+
+  function triggerPhoneBot() {
+    if (state.usedPhone || state.lockedIn || state.gameOver || !state.currentQ) return;
+    state.usedPhone = true;
+    playShowSfx("lifeline");
+    const t = state.currentQ.telemetry;
+    const avail = t.candidates.filter(function(c) { return state.eliminatedIndices.indexOf(c.idx) < 0; });
+    avail.sort(function(a, b) { return b.nnProb - a.nnProb; });
+    const top = avail[0];
+    const box = document.getElementById("lifelineResultBox");
+    box.classList.remove("hidden");
+    box.innerHTML = '📞 <strong>[Ask FastQuizBot]:</strong> "My enwiki CSR graph &amp; Cross-Encoder point to <strong>' +
+      ["A","B","C","D"][top.idx] + ': ' + top.name + '</strong> (StackingNN=' + (top.nnProb * 100).toFixed(1) + '%, Wilson sz=' + t.sz + ', Eval=' + t.evalGrade + ')!"';
+    renderStageView();
+  }
+
+  function triggerAudiencePoll() {
+    if (state.usedPoll || state.lockedIn || state.gameOver || !state.currentQ) return;
+    state.usedPoll = true;
+    playShowSfx("lifeline");
+    const t = state.currentQ.telemetry;
+    let sum = 0;
+    const weights = t.candidates.map(function(c) {
+      if (state.eliminatedIndices.indexOf(c.idx) >= 0) return 0;
+      const w = c.nnProb + 0.05;
+      sum += w;
+      return w;
+    });
+    const parts = weights.map(function(w, i) {
+      const pct = sum > 0 ? Math.round((w / sum) * 100) : 0;
+      return ["A","B","C","D"][i] + ": " + pct + "%";
+    });
+    const box = document.getElementById("lifelineResultBox");
+    box.classList.remove("hidden");
+    box.innerHTML = '📊 <strong>[5-Brain Ensemble Poll (BoW+Jac+Ord+BM25+Cross)]:</strong> ' + parts.join(" &nbsp;|&nbsp; ");
+    renderStageView();
+  }
+
+  async function triggerReinforce() {
+    const q = state.currentQ;
+    if (!q || state.reinforcedThisQ) return;
+    state.reinforcedThisQ = true;
+    const truth = q.choices[q.answerIdx];
+    state.reinforcedBoosts[truth] = true;
+    playShowSfx("lifeline");
+    const res = await sendReinforceToServer(q.questionEn, truth);
+    const msg = (res && res.message)
+      ? res.message
+      : ("Reinforced '" + truth + "' (+4 delta edge weights updated for future rounds).");
+    document.getElementById("finalAnswerPrompt").textContent = "🧠 " + msg;
+    renderStageView();
+  }
+
+  // ============================================================================
+  // Event Listeners
+  // ============================================================================
+  window.onload = function() {
+    fetchServerStatus();
+
+    document.getElementById("btnModeHuman").addEventListener("click", function() {
+      stopBotAuto();
+      state.mode = "human";
+      document.getElementById("btnModeHuman").className = "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 transition";
+      document.getElementById("btnModeBot").className = "px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition";
+      startNewRun();
+    });
+
+    document.getElementById("btnModeBot").addEventListener("click", function() {
+      stopBotAuto();
+      state.mode = "bot";
+      document.getElementById("btnModeBot").className = "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 transition";
+      document.getElementById("btnModeHuman").className = "px-3 py-1 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition";
+      startNewRun();
+    });
+
+    document.getElementById("btnToggleSpoiler").addEventListener("click", function(e) {
+      state.alwaysShowSpoiler = !state.alwaysShowSpoiler;
+      e.currentTarget.textContent = state.alwaysShowSpoiler ? "👁️ HUD: ALWAYS ON" : "👁️ HUD: After Lock";
+      renderStageView();
+    });
+
+    document.getElementById("btnToggleSound").addEventListener("click", function(e) {
+      soundOn = !soundOn;
+      e.currentTarget.textContent = soundOn ? "🔊 SFX: ON" : "🔇 SFX: OFF";
+    });
+
+    document.getElementById("btnNewShow").addEventListener("click", startNewRun);
+
+    [0, 1, 2, 3].forEach(function(idx) {
+      document.getElementById("choiceBtn_" + idx).addEventListener("click", function() {
+        if (state.mode !== "human" || state.lockedIn || state.gameOver || state.loadingQuestion) return;
+        state.selectedIdx = idx;
+        playShowSfx("select");
+        document.getElementById("finalAnswerPrompt").textContent =
+          "Lock in [" + ["A","B","C","D"][idx] + ": " + state.currentQ.choices[idx] + "] — Final Answer?";
+        renderStageView();
+      });
+    });
+
+    document.getElementById("btnConfirmFinal").addEventListener("click", function() {
+      if (state.selectedIdx >= 0 && !state.lockedIn) resolveLockedChoice(state.selectedIdx);
+    });
+    document.getElementById("btnCancelFinal").addEventListener("click", function() {
+      state.selectedIdx = -1;
+      document.getElementById("finalAnswerPrompt").textContent = "Selection cleared. Choose A, B, C, or D.";
+      renderStageView();
+    });
+    document.getElementById("btnNextStage").addEventListener("click", function() {
+      if (state.lockedIn && !state.gameOver) {
+        state.stage++;
+        loadStageQuestion(state.stage);
+      }
+    });
+    document.getElementById("btnReinforceWA").addEventListener("click", triggerReinforce);
+
+    document.getElementById("btnWalkAway").addEventListener("click", function() {
+      if (state.lockedIn || state.gameOver || state.stage === 0) return;
+      state.gameOver = true;
+      state.lockedIn = true;
+      const prize = currentWalkAwayPrize();
+      document.getElementById("hostHeadline").textContent = "💼 Smart Walk-Away! You take home " + prize + "!";
+      document.getElementById("hostSubtext").textContent = "Correct enwiki answer was [" + ["A","B","C","D"][state.currentQ.answerIdx] + ": " + state.currentQ.choices[state.currentQ.answerIdx] + "].";
+      document.getElementById("finalAnswerPrompt").textContent = "Walked away with " + prize + ". Click [↻ New $1M Run] to play again.";
+      renderStageView();
+    });
+
+    document.getElementById("btnLife5050").addEventListener("click", trigger5050);
+    document.getElementById("btnLifePhone").addEventListener("click", triggerPhoneBot);
+    document.getElementById("btnLifePoll").addEventListener("click", triggerAudiencePoll);
+
+    document.getElementById("btnBotAutoToggle").addEventListener("click", toggleBotAuto);
+    document.getElementById("btnBotStepOnce").addEventListener("click", executeBotStep);
+
+    startNewRun();
+  };
+})();
+</script>
+</body>
+</html>
