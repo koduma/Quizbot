@@ -1,3 +1,6 @@
+<img width="1906" height="944" alt="Quizbot" src="https://github.com/user-attachments/assets/f67b1c6b-22f5-4184-a093-afcac48b94ba" />
+
+
 # FastQuizBot — クイズ$ミリオネア ショーゲーム版 (`enwiki` 専用)
 
 アップロードされた `FQB_NN_for_Linux_new.py` を改造し、**英語版 Wikipedia (`enwiki`) 専用**の出題エンジン・4択評価パイプライン・ローカル Web ショースタジオを統合したフルパッケージです。
