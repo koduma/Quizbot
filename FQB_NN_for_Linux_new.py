@@ -1532,22 +1532,22 @@ def quiz_solve(loop,o,add,q, truth_word=None):
                 k = int(input().strip())
             except ValueError:
                 k = 0
-               
             for i in range(k):
                 label = chr(ord('A') + i)
                 print(f"Choice {label} = ", end="")
                 opt_str = input().strip()
-                opt_str=str(opt_str).capitalize()
-               
+
                 if is_ja(opt_str) or not opt_str.isascii():
                     try:
                         opt_str = GoogleTranslator(source='ja', target='en').translate(opt_str)
                     except Exception:
                         pass
-                if opt_str not in train:
+                cand_idxy = get_train_id_robust(opt_str)
+                if cand_idxy == -1:
+                    print(f"  [Warning] '{opt_str}' not found in train")
                     continue
-                   
-                rtt2.append(train[opt_str])
+
+                rtt2.append(cand_idxy)
 
             for ix in range(len(rtt2)):
                 if rtt2[ix] not in uniq:
